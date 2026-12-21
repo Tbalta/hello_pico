@@ -33,10 +33,6 @@ package body CY43_Port is
 
       WL_CS.Configure (RP.GPIO.Output, RP.GPIO.Pull_Both);
       WL_CS.Set;
-      -- Logger.Log ("Setting up GPIO for CYW43...");
-      -- GSPI.Initialize (WL_GSPI);
-      -- WL_REG_ON.Configure (Output, RP.GPIO.Pull_Up);
-      -- WL_REG_ON.Clear;
    end cyw43_spi_gpio_setup;
 
    procedure Init_Driver is
@@ -51,8 +47,11 @@ package body CY43_Port is
       return 0;
    end cyw43_spi_init;
 
-   function Swap16 (X : HAL.UInt32) return HAL.UInt32 is
-      (Shift_Right (X, 16) or Shift_Left (X, 16));
+   function Bswap_32 (X : UInt32) return UInt32 is
+      (Shift_Right (X and 16#FF00_0000#, 24) or
+         Shift_Right (X and 16#00FF_0000#,  8) or
+         Shift_Left  (X and 16#0000_FF00#,  8) or
+         Shift_Left  (X and 16#0000_00FF#, 24));
 
    function cyw43_spi_transfer (
       Self : System.Address;
@@ -62,25 +61,43 @@ package body CY43_Port is
       RX_Len : size_t) return int
    is
       use GSPI.Registers;
-      Cmd : GSPI.Registers.Command := (Read, Incremental_Address, 0, REG_TEST_RO, 4);
    begin
-      Logger.Log ("Starting SPI transfer");
-      -- Logger.Log ("  TX Length: " & TX_Len'Image);
-      -- Logger.Log ("  RX Length: " & RX_Len'Image);
       if RX_Len > 0 then
+         --  SPI Read call
+         --  In that case TX_Data (1) contains contains the CMD, TX_Len is ignored and assumed to be 4 bytes (32bits)
+         --  The destination data of the read is always offseted by the TX_Len, so 4 bytes in our case, therefore
+         --  Data is being written at RX_Data (2) and not RX_Data (1)
          declare
-            TX_Data : HAL.UInt32_Array (1 .. Natural (TX_Len / 4))
+            TX_Data : HAL.UInt32_Array (1 .. 1)
               with Import, Address => TX;
             RX_Data : HAL.UInt32_Array (1 .. Natural (RX_Len / 4))
               with Import, Address => RX;
          begin
-            Logger.Log ("  tx word=" & TX_Data (TX_Data'First)'Image);  --  expect 4210197 (0x004004A0)
-            GSPI.Read_Hybrid_B
+            GSPI.Read
               (This => WL_GSPI,
-               Command => TX_Data (TX_Data'First),
-               Result => RX_Data (2));
+               Command => Bswap_32 (TX_Data (TX_Data'First)),
+               Data => RX_Data (2 .. RX_Data'Last));
             RX_Data (RX_Data'First) := 0;
-            Logger.Log ("  raw rx =" & RX_Data (2)'Image);              --  expect 4276993709 (0xFEEDBEAD)
+            for D of RX_Data loop
+               D := Bswap_32 (D);
+            end loop;
+         end;
+      elsif TX_Len > 0 then
+         -- SPI Write call
+         -- As for read, TX_Data (1) contains the CMD
+         -- TX_Data need to be bswapped because the dma does not do it
+         declare
+            TX_Data : HAL.UInt32_Array (1 .. Natural (TX_Len / 4))
+               with Import, Address => TX;
+            Swapped_Data : HAL.UInt32_Array (1 .. Natural (TX_Len / 4));
+         begin
+            for I in Swapped_Data'Range loop
+               Swapped_Data (I) := Bswap_32 (TX_Data (I));
+            end loop;
+
+            GSPI.Write (This => WL_GSPI,
+                        Command => Swapped_Data (TX_Data'First),
+                        Data => Swapped_Data (2 .. TX_Data'Last));
          end;
       else
          Logger.Log ("Unsupported transaction");
@@ -89,16 +106,6 @@ package body CY43_Port is
          end loop;
       end if;
 
-      -- if TX_Len > 0 then
-      --    declare
-      --       TX_Data : HAL.UInt32_Array (0 .. Natural (TX_Len / 8) - 1)
-      --         with Import, Address => TX;
-      --    begin
-      --       GSPI.Write_Raw
-      --         (This => WL_GSPI,
-      --          Data => TX_Data);
-      --    end;
-      -- end if;
       return 0;
    end cyw43_spi_transfer;
 

@@ -13,11 +13,6 @@ procedure Hello_Pico is
    Fatal_Error       : exception;
    Max_Packet_Size   : constant := 64;
 
-   -- USB_Stack         : USB.Device.USB_Device_Stack (Max_Classes => 1);
-   -- USB_Serial        : aliased USB.Device.Serial.Default_Serial_Class
-   --    (TX_Buffer_Size => Max_Packet_Size,
-   --     RX_Buffer_Size => Max_Packet_Size);
-
    use type USB.Device.Init_Result;
    Status  : USB.Device.Init_Result;
 
@@ -25,7 +20,6 @@ procedure Hello_Pico is
    Length     : HAL.UInt32;
 
    CYW_Driver_Started : Boolean := False;
-      
 begin
 
    if not Logger.USB_Stack.Register_Class (Logger.USB_Serial'Unchecked_Access) then
@@ -45,9 +39,6 @@ begin
 
 
    Logger.USB_Stack.Start;
-   -- Logger.Init (Log_Message'Access);
-   -- Logger.Log ("Hello from Raspberry Pi Pico with Ada!");
-
    loop
       Logger.USB_Stack.Poll;
 
@@ -70,16 +61,11 @@ begin
          elsif Message (1 .. Positive (Length)) = "led1_off" then
             CYW43.Set_GPIO (1, Value => 0);
          elsif Message (1 .. Positive (Length)) = "uid" then
+            --  Todo: Check RP.Flash ld address since it freeze when not included in main exe.
             Logger.Log ("UID:" & RP.Flash.Unique_Id'Image);
          else
             Logger.USB_Serial.Write (RP.Device.UDC, "Unknown Command: " & Message (1 .. Positive (Length)), Length);
          end if;
       end if;
-
-      -- if CYW_Driver_Started then
-      --    CYW43.Set_GPIO (0, Value => 1);
-      --    delay 0.25;
-      --    CYW43.Set_GPIO (0, Value => 0);
-      -- end if;
    end loop;
 end Hello_Pico;
