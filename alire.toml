@@ -24,3 +24,6 @@ cyw43 = "~0.1.0-dev"
 
 [[pins]]
 cyw43 = { url='https://github.com/Tbalta/cyw43', branch='dev' }
+
+[configuration.values]
+cyw43.Enable_Logs = false
