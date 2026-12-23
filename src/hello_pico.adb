@@ -1,14 +1,14 @@
 with RP.Device;
 
 with CYW43; use CYW43;
-with CY43_Port; use CY43_Port;
 with USB.Device.Serial;
 with USB.Device;
 with USB;
 with HAL; use HAL;
 with Logger;
 with RP.Flash;
-
+with Util;
+with Bluetooth;
 procedure Hello_Pico is
    Fatal_Error       : exception;
    Max_Packet_Size   : constant := 64;
@@ -20,13 +20,18 @@ procedure Hello_Pico is
    Length     : HAL.UInt32;
 
    CYW_Driver_Started : Boolean := False;
+
 begin
 
-   if not Logger.USB_Stack.Register_Class (Logger.USB_Serial'Unchecked_Access) then
+   if not Util.USB_Stack.Register_Class (Util.USB_Serial'Unchecked_Access) then
       raise Fatal_Error with "Failed to register USB Serial device class";
    end if;
 
-   Status := Logger.USB_Stack.Initialize
+   if not Util.USB_Stack.Register_Class (Bluetooth.BT_USB_Serial'Unchecked_Access) then
+      raise Fatal_Error with "Failed to register USB Serial device class";
+   end if;
+
+   Status := Util.USB_Stack.Initialize
       (Controller      => RP.Device.UDC'Access,
        Manufacturer    => USB.To_USB_String ("Raspberry Pi"),
        Product         => USB.To_USB_String ("Ada Echo Test"),
@@ -38,12 +43,22 @@ begin
    end if;
 
 
-   Logger.USB_Stack.Start;
-   loop
-      Logger.USB_Stack.Poll;
+   Util.USB_Stack.Start;
 
-      if Logger.USB_Serial.List_Ctrl_State.DTE_Is_Present then
-         Logger.USB_Serial.Read (Message, Length);
+   Logger.Set_Printer (Util.Print'Access);
+   CYW43.Init;
+   CYW_Driver_Started := True;
+
+   loop
+      Util.USB_Stack.Poll;
+
+      if CYW_Driver_Started then
+         Bluetooth.USB_To_HCI;
+         Bluetooth.HCI_To_USB;
+      end if;
+
+      if Util.USB_Serial.List_Ctrl_State.DTE_Is_Present then
+         Util.USB_Serial.Read (Message, Length);
          if Length = 0 then
             null;
          elsif Message (1 .. Positive (Length)) = "start" then
@@ -62,9 +77,11 @@ begin
             CYW43.Set_GPIO (1, Value => 0);
          elsif Message (1 .. Positive (Length)) = "uid" then
             --  Todo: Check RP.Flash ld address since it freeze when not included in main exe.
-            Logger.Log ("UID:" & RP.Flash.Unique_Id'Image);
+            Logger.Log ("UID:" & RP.Flash.Unique_Id'Image); 
+         elsif Message (1 .. Positive (Length)) = "status" then
+            Bluetooth.Status;
          else
-            Logger.USB_Serial.Write (RP.Device.UDC, "Unknown Command: " & Message (1 .. Positive (Length)), Length);
+            Util.USB_Serial.Write (RP.Device.UDC, "Unknown Command: " & Message (1 .. Positive (Length)), Length);
          end if;
       end if;
    end loop;
