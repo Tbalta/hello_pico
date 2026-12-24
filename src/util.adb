@@ -3,18 +3,17 @@ with HAL; use HAL;
 
 package body Util is
 
-   procedure Print (Message : String)
-   is
+   procedure Print (Message : String) is
       First   : Positive := Message'First;
       Written : HAL.UInt32;
       Max_Try : Natural := 3;
    begin
-      while First <= Message'Last and then
-            USB_Serial.List_Ctrl_State.DTE_Is_Present
+      while First <= Message'Last
+        and then USB_Serial.List_Ctrl_State.DTE_Is_Present
       loop
-         USB_Serial.Write (
-            RP.Device.UDC,
-            Message (First .. Natural'Min (Message'Last, First + 60)),
+         USB_Serial.Write
+           (RP.Device.UDC,
+            Message (First .. Natural'Min (Message'Last, First + 63)),
             Written);
          First := First + Natural (Written);
          USB_Stack.Poll;

@@ -1,6 +1,6 @@
-with "config/hello_pico_config.gpr";
+with "config/picow_hci_over_usb_config.gpr";
 with "runtime_build.gpr";
-project Hello_Pico is
+project Picow_HCI_Over_USB is
    for Target use Runtime_Build'Target;
    for Runtime ("Ada") use Runtime_Build'Runtime ("Ada");
    for Languages use ("C", "Ada");
@@ -10,13 +10,13 @@ project Hello_Pico is
    end Linker;
 
    for Source_Dirs use ("src/", "config/");
-   for Object_Dir use "obj/" & Hello_Pico_Config.Build_Profile;
+   for Object_Dir use "obj/" & Picow_HCI_Over_USB_Config.Build_Profile;
    for Create_Missing_Dirs use "True";
    for Exec_Dir use "bin";
-   for Main use ("hello_pico.adb");
+   for Main use ("picow_hci_over_usb.adb");
 
    package Compiler is
-      for Default_Switches ("Ada") use Hello_Pico_Config.Ada_Compiler_Switches;
+      for Default_Switches ("Ada") use Picow_HCI_Over_USB_Config.Ada_Compiler_Switches;
    end Compiler;
 
    package Binder is
@@ -28,7 +28,7 @@ project Hello_Pico is
    end Install;
 
    package Builder is
-      for Executable ("hello_pico.adb") use "hello_pico.elf";
+      for Executable ("picow_hci_over_usb.adb") use "picow_hci_over_usb.elf";
    end Builder;
 
-end Hello_Pico;
+end Picow_HCI_Over_USB;

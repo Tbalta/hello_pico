@@ -1,4 +1,4 @@
-name = "hello_pico"
+name = "picow_hci_over_usb"
 description = ""
 version = "0.1.0-dev"
 
@@ -8,7 +8,7 @@ licenses = "MIT OR Apache-2.0 WITH LLVM-exception"
 website = ""
 tags = []
 
-executables = ["hello_pico"]
+executables = ["picow_hci_over_usb"]
 
 [[depends-on]]
 light_tasking_rp2040 = "^16.0.0"
