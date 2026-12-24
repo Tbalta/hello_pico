@@ -4,4 +4,4 @@ It's used as POC and research base for the CYW43 driver Ada port https://github.
 
 
 ## Resources
-* [Bluetooth Core Specification] https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v7.0/out/en/index-en.html
+* [Bluetooth Core Specification](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Core_v7.0/out/en/index-en.html)
